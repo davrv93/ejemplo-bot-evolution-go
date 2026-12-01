@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vincular WhatsApp</title>
+<style>
+  body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#f3f6f4;color:#12261c;display:grid;place-items:center;min-height:100vh}
+  main{background:#fff;border-radius:18px;padding:28px;max-width:420px;width:calc(100% - 32px);text-align:center;border:1px solid #d8e3dc}
+  h1{font-size:22px;margin:0 0 4px} p{margin:8px 0;color:#4a6355}
+  img{width:280px;height:280px;border-radius:12px;background:#eef3f0;display:block;margin:16px auto}
+  .ok{color:#0b7a43;font-weight:600;font-size:19px}
+  ol{text-align:left;color:#4a6355;padding-left:22px}
+</style></head><body><main>
+  <h1 id="titulo">Vincular WhatsApp</h1>
+  <div id="caja"><p>Cargando…</p></div>
+</main>
+<script>
+const caja = document.getElementById('caja');
+async function revisar() {
+  try {
+    const e = await (await fetch('/api/estado')).json();
+    document.getElementById('titulo').textContent = e.negocio || 'Vincular WhatsApp';
+    if (e.vinculado) {
+      caja.innerHTML = '<p class="ok">Número vinculado</p><p>Escribe <b>hola</b> a ese número desde otro celular y el bot te contesta.</p>';
+      return;
+    }
+    const q = await (await fetch('/api/qr')).json();
+    caja.innerHTML = q.imagen
+      ? '<img alt="Código QR para vincular WhatsApp" src="' + q.imagen + '"><ol><li>Abre WhatsApp en el celular de pruebas.</li><li>Entra a Dispositivos vinculados.</li><li>Toca «Vincular un dispositivo» y escanea este código.</li></ol>'
+      : '<p>Preparando el código QR…</p>';
+  } catch (err) {
+    caja.innerHTML = '<p>Evolution Go todavía está arrancando. Esta página se actualiza sola.</p>';
+  }
+}
+revisar(); setInterval(revisar, 4000);
+</script></body></html>

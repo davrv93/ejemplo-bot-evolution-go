@@ -1,0 +1,17 @@
+{
+  "event": "Message",
+  "instanceName": "bot",
+  "data": {
+    "Info": {
+      "ID": "3EB0A1B2C3D4E5F6A7B8",
+      "Chat": "51987654321@s.whatsapp.net",
+      "Sender": "51987654321@s.whatsapp.net",
+      "IsFromMe": false,
+      "IsGroup": false,
+      "PushName": "Cliente de prueba"
+    },
+    "Message": {
+      "conversation": "hola"
+    }
+  }
+}

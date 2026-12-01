@@ -1,0 +1,70 @@
+name: ejemplo-bot-evolution-go
+
+# Tres piezas:
+#   postgres      guarda la sesión de WhatsApp (para no escanear el QR cada vez)
+#   evolution-go  habla con WhatsApp y avisa al bot cuando llega un mensaje
+#   bot           tu programa: recibe el aviso y contesta
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: evogo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: evogo_auth
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evogo -d evogo_auth"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Se compila desde el repositorio de la clase. La primera vez tarda varios minutos.
+  evolution-go:
+    build:
+      context: https://github.com/davrv93/evolution-go.git
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8081"
+      CLIENT_NAME: evolution
+      GLOBAL_API_KEY: ${GLOBAL_API_KEY:?Falta GLOBAL_API_KEY en .env}
+      POSTGRES_AUTH_DB: "postgresql://evogo:${POSTGRES_PASSWORD}@postgres:5432/evogo_auth?sslmode=disable"
+      POSTGRES_USERS_DB: "postgresql://evogo:${POSTGRES_PASSWORD}@postgres:5432/evogo_users?sslmode=disable"
+      DATABASE_SAVE_MESSAGES: "false"
+      MINIO_ENABLED: "false"
+      WEBHOOK_FILES: "false"
+      WEBHOOK_URL: "http://bot:8082/webhook"
+      CONNECT_ON_STARTUP: "true"
+      EVENT_IGNORE_STATUS: "true"
+      EVENT_IGNORE_GROUP: "true"
+      HISTORY_SYNC_DOWNLOAD: "false"
+      LOG_TYPE: console
+      TZ: America/Lima
+    ports:
+      - "18081:8081"
+
+  bot:
+    build: ./bot
+    restart: unless-stopped
+    depends_on:
+      - evolution-go
+    environment:
+      PORT: "8082"
+      EVOLUTION_URL: "http://evolution-go:8081"
+      WEBHOOK_URL: "http://bot:8082/webhook"
+      GLOBAL_API_KEY: ${GLOBAL_API_KEY}
+      INSTANCE_NAME: bot
+      INSTANCE_TOKEN: ${INSTANCE_TOKEN:?Falta INSTANCE_TOKEN en .env}
+      SOLO_NUMEROS: ${SOLO_NUMEROS:-}
+      TZ: America/Lima
+    ports:
+      - "18082:8082"
+
+volumes:
+  pgdata:

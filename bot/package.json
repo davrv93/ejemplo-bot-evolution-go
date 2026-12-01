@@ -1,0 +1,9 @@
+{
+  "name": "ejemplo-bot-evolution-go",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bot de WhatsApp de ejemplo sobre Evolution Go: menu por reglas, sin dependencias.",
+  "scripts": { "start": "node src/index.js", "test": "node --test pruebas/*.test.js" },
+  "engines": { "node": ">=20" }
+}
